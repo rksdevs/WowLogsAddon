@@ -204,12 +204,13 @@ local function getFilteredRows()
 
   table.sort(out, function(a, b)
     if filters.view == "PERFORMANCE" then
-      local av = WowLogsDataStore.GetPercentile(a) or 0
-      local bv = WowLogsDataStore.GetPercentile(b) or 0
-      if av == bv then
+      -- Same order as the website board. Percentiles are per spec, so they cannot order a mixed export.
+      local ar = tonumber(WowLogsDataStore.GetCategoryRank(a)) or 999999
+      local br = tonumber(WowLogsDataStore.GetCategoryRank(b)) or 999999
+      if ar == br then
         return (WowLogsDataStore.GetAmount(a) or 0) > (WowLogsDataStore.GetAmount(b) or 0)
       end
-      return av > bv
+      return ar < br
     else
       local rk = WowLogsDataStore.GetRankings()
       if rk and rk.pointsV2 then
