@@ -126,6 +126,12 @@ function WowLogsGuildExport.BuildPayload()
     memberCount = #roster,
   }
 
+  -- Kept for the WoW Logs uploader's guild roster sync (it reads SavedVariables, written on /reload or logout).
+  -- Keyed realm|guild so several guild characters on one account don't overwrite each other.
+  WowLogsAddonDB = WowLogsAddonDB or {}
+  WowLogsAddonDB.guildExports = WowLogsAddonDB.guildExports or {}
+  WowLogsAddonDB.guildExports[(payload.realm or "") .. "|" .. (payload.guildName or "")] = payload
+
   return payload, nil
 end
 

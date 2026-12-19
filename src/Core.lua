@@ -3,6 +3,19 @@ local function trim(s)
 end
 
 local function handleCommand(msg)
+  -- B0 diagnostic (spec §B.10); remove with src/Probe.lua. Receives the original-case text (relay names, notes).
+  local probeHead, probeRest = (msg or ""):match("^%s*(%S+)%s*(.*)$")
+  if probeHead and probeHead:lower() == "probe" and WowLogsProbe then
+    WowLogsProbe.Handle(probeRest)
+    return
+  end
+
+  -- Enrichment writer (src/Enrich): /wla enrich on|off|status|config
+  if probeHead and probeHead:lower() == "enrich" and WowLogsEnrich and WowLogsEnrich.HandleCommand then
+    WowLogsEnrich.HandleCommand(probeRest)
+    return
+  end
+
   msg = string.lower(trim(msg or ""))
 
   if msg == "showicon" then
@@ -96,6 +109,8 @@ eventFrame:SetScript("OnEvent", function(_, event)
     if WowLogsMinimap and WowLogsMinimap.Init then
       WowLogsMinimap.Init()
     end
+    if WowLogsProbe and WowLogsProbe.Resume then WowLogsProbe.Resume() end -- B0 diagnostic; remove with Probe.lua
+    if WowLogsEnrich and WowLogsEnrich.Init then pcall(WowLogsEnrich.Init) end -- off unless the player enabled it
     print("[WoW Logs] Addon loaded. Use /wla")
   end
 end)

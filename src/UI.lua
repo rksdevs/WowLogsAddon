@@ -445,6 +445,60 @@ local function makeCell(parent, x, width, align)
   return fs
 end
 
+local BASE_FRAME_HEIGHT = 560
+local TOP_ROW_Y = 56 -- top of the button row, below the frame top
+-- Elements under the button row and their y offset (below the frame top) when the row is a single line.
+local BELOW_ROW = {
+  { "modeText", 82 }, { "searchBox", 108 }, { "leaderboardHeading", 134 }, { "perfSliceSummary", 158 }, { "tablePanel", 183 },
+}
+
+-- Sets the "Enrich logs" checkbox from the Enrich module's state (also called by Enrich when the setting changes).
+local function syncEnrichCheck()
+  local cb = frame and frame.enrichCheck
+  if not cb then return end
+  local st = WowLogsButtonRow.EnrichCheckState(WowLogsEnrich)
+  cb:SetChecked(st.checked)
+  cb.reason = st.reason
+  if st.enabled then cb:Enable() else cb:Disable() end
+  if WowLogsEnrich and WowLogsEnrich.Drain and WowLogsEnrich.Drain.refreshUi then WowLogsEnrich.Drain.refreshUi() end
+end
+
+-- Sizes the top row from its labels (fonts differ between clients), wraps it when it passes the content edge,
+-- and moves everything under it down by the extra rows (growing the frame by the same amount).
+local layoutTopRow
+function layoutTopRow()
+  if not frame or not frame.topButtons then return end
+  local items = frame.topButtons
+  local textW, minW, pads = {}, {}, {}
+  for i = 1, #items do
+    local fs = items[i].fs or items[i].btn:GetFontString()
+    textW[i] = fs and fs:GetStringWidth() or 0
+    minW[i] = items[i].minW
+    pads[i] = items[i].pad
+  end
+  local result = WowLogsButtonRow.Layout(textW, minW, { contentWidth = frame:GetWidth() - 36, pads = pads })
+  for i = 1, #items do
+    local slot = result.slots[i]
+    local b = items[i].btn
+    local yAdj = items[i].yAdj or 0
+    if items[i].noSize then
+      if not items[i].yAdj then yAdj = 2 end -- the 26 px checkbox is centred on the 22 px row
+    else
+      b:SetSize(slot.w, 22)
+    end
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", frame, "TOPLEFT", 18 + slot.x, -(TOP_ROW_Y + slot.y) + yAdj)
+  end
+  for i = 1, #BELOW_ROW do
+    local el = frame[BELOW_ROW[i][1]]
+    if el then
+      el:ClearAllPoints()
+      el:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -(BELOW_ROW[i][2] + result.extra))
+    end
+  end
+  frame:SetHeight(BASE_FRAME_HEIGHT + result.extra)
+end
+
 local function createBasicFrame()
   local f = CreateFrame("Frame", "WowLogsRankFrame", UIParent)
   f:SetSize(720, 560)
@@ -506,7 +560,6 @@ local function ensureFrame()
 
   frame.pointsTab = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   frame.pointsTab:SetSize(70, 22)
-  frame.pointsTab:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -56)
   frame.pointsTab:SetText("Points")
   frame.pointsTab:SetScript("OnClick", function()
     filters.view = "POINTS"
@@ -515,7 +568,6 @@ local function ensureFrame()
 
   frame.perfTab = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   frame.perfTab:SetSize(100, 22)
-  frame.perfTab:SetPoint("LEFT", frame.pointsTab, "RIGHT", 6, 0)
   frame.perfTab:SetText("Performance")
   frame.perfTab:SetScript("OnClick", function()
     filters.view = "PERFORMANCE"
@@ -524,7 +576,6 @@ local function ensureFrame()
 
   frame.reloadBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   frame.reloadBtn:SetSize(72, 22)
-  frame.reloadBtn:SetPoint("LEFT", frame.perfTab, "RIGHT", 6, 0)
   frame.reloadBtn:SetText("Reload UI")
   frame.reloadBtn:SetScript("OnClick", function()
     ReloadUI()
@@ -532,7 +583,6 @@ local function ensureFrame()
 
   frame.guildExportBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   frame.guildExportBtn:SetSize(86, 22)
-  frame.guildExportBtn:SetPoint("LEFT", frame.reloadBtn, "RIGHT", 6, 0)
   frame.guildExportBtn:SetText("Export Guild")
   frame.guildExportBtn:SetScript("OnClick", function()
     if WowLogsGuildExport and WowLogsGuildExport.ShowDialog then
@@ -544,7 +594,6 @@ local function ensureFrame()
 
   frame.raidPartyExportBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   frame.raidPartyExportBtn:SetSize(96, 22)
-  frame.raidPartyExportBtn:SetPoint("LEFT", frame.guildExportBtn, "RIGHT", 6, 0)
   frame.raidPartyExportBtn:SetText("Export Raid/Party")
   frame.raidPartyExportBtn:SetScript("OnClick", function()
     if WowLogsRaidPartyExport and WowLogsRaidPartyExport.ShowDialog then
@@ -556,7 +605,6 @@ local function ensureFrame()
 
   frame.raidPartyRankBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   frame.raidPartyRankBtn:SetSize(108, 22)
-  frame.raidPartyRankBtn:SetPoint("LEFT", frame.raidPartyExportBtn, "RIGHT", 6, 0)
   frame.raidPartyRankBtn:SetText("Raid/Party Rankings")
   frame.raidPartyRankBtn:SetScript("OnClick", function()
     if WowLogsRaidPartyUI and WowLogsRaidPartyUI.SetMode then
@@ -571,7 +619,6 @@ local function ensureFrame()
 
   frame.guildRankBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   frame.guildRankBtn:SetSize(96, 22)
-  frame.guildRankBtn:SetPoint("LEFT", frame.raidPartyRankBtn, "RIGHT", 6, 0)
   frame.guildRankBtn:SetText("Guild Rankings")
   frame.guildRankBtn:SetScript("OnClick", function()
     if WowLogsGuildRankUI and WowLogsGuildRankUI.Toggle then
@@ -580,6 +627,51 @@ local function ensureFrame()
       print("|cffff8800[WoW Logs]|r Guild rankings UI not loaded.")
     end
   end)
+
+  -- Same switch as the settings panel and /wla enrich: WowLogsEnrich.SetEnabled / isEnabled.
+  frame.enrichCheck = CreateFrame("CheckButton", "WowLogsRankEnrichCheck", frame, "InterfaceOptionsCheckButtonTemplate")
+  local enrichLabel = _G["WowLogsRankEnrichCheckText"]
+  if enrichLabel then enrichLabel:SetText("Enrich logs") end
+  frame.enrichCheck:SetScript("OnClick", function(self)
+    if WowLogsEnrich and WowLogsEnrich.SetEnabled then
+      WowLogsEnrich.SetEnabled(self:GetChecked() and true or false)
+      if WowLogsEnrich.UI and WowLogsEnrich.UI.refresh then WowLogsEnrich.UI.refresh() end
+    end
+    syncEnrichCheck()
+  end)
+  frame.enrichCheck:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Enrich logs", 1, 1, 1)
+    GameTooltip:AddLine("Adds extra raid data (gear, talents, boss drops) to your combat log for WoW Logs.", 0.8, 0.8, 0.8, true)
+    if self.reason then GameTooltip:AddLine(self.reason, 1, 0.5, 0.2, true) end
+    GameTooltip:Show()
+  end)
+  frame.enrichCheck:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  -- Enrich calls this after every setting / state change (panel, /wla enrich, stand-down), so no OnUpdate is needed here.
+  if WowLogsEnrich and WowLogsEnrich.UI then WowLogsEnrich.UI.onRefresh = syncEnrichCheck end
+
+  frame.topButtons = {
+    { btn = frame.pointsTab, minW = 70 },
+    { btn = frame.perfTab, minW = 100 },
+    { btn = frame.reloadBtn, minW = 72 },
+    { btn = frame.guildExportBtn, minW = 86 },
+    { btn = frame.raidPartyExportBtn, minW = 96 },
+    { btn = frame.raidPartyRankBtn, minW = 108 },
+    { btn = frame.guildRankBtn, minW = 96 },
+    { btn = frame.enrichCheck, fs = enrichLabel, minW = 1, pad = 30, noSize = true },
+  }
+
+  -- "N waiting" + a plain placeholder button (src/Enrich/Drain.lua) after the "Enrich logs" checkbox. The real,
+  -- secure Send button is NOT part of this window (a protected child would restrict the window in combat): it lives
+  -- on UIParent and is anchored over the placeholder only while this window is shown and out of combat.
+  if WowLogsEnrich and WowLogsEnrich.Drain and WowLogsEnrich.Drain.attach then
+    WowLogsEnrich.Drain.attach(frame, function(waitText, sendSlot)
+      if not frame or not frame.topButtons then return end
+      frame.topButtons[#frame.topButtons + 1] = { btn = waitText, fs = waitText, minW = 100, pad = 0, noSize = true, yAdj = -5 }
+      frame.topButtons[#frame.topButtons + 1] = { btn = sendSlot, minW = 60, pad = 24 }
+      layoutTopRow()
+    end)
+  end
 
   frame.modeText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   frame.modeText:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -82)
@@ -736,6 +828,14 @@ local function ensureFrame()
   frame.scroll:SetScript("OnVerticalScroll", function(self, offset)
     FauxScrollFrame_OnVerticalScroll(self, offset, rowHeight, refreshRows)
   end)
+
+  -- Fonts are only measured reliably once shown; lay out now and again on every show.
+  layoutTopRow()
+  syncEnrichCheck()
+  frame:SetScript("OnShow", function()
+    layoutTopRow()
+    syncEnrichCheck()
+  end)
 end
 
 function WowLogsUI.Refresh()
@@ -744,6 +844,15 @@ function WowLogsUI.Refresh()
 
   initViewTabs()
   refreshRows()
+end
+
+-- Opens (never closes) the window: /wla enrich drain.
+function WowLogsUI.Open()
+  ensureFrame()
+  if not frame:IsShown() then
+    WowLogsUI.Refresh()
+    frame:Show()
+  end
 end
 
 function WowLogsUI.Toggle()

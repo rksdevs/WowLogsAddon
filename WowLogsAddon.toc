@@ -2,8 +2,9 @@
 ## Title: WoW Logs Addon
 ## Notes: In-game ranking panel + tooltip rank display for WoW Logs
 ## Author: Rksdevs (Inno)
-## Version: 1.2.8
+## Version: 1.3.0
 ## SavedVariables: WowLogsAddonDB
+## SavedVariablesPerCharacter: WowLogsAddonCharDB
 
 src\RankingsPayload.lua
 src\Config.lua
@@ -12,7 +13,34 @@ src\RaidPartyExport.lua
 src\DataStore.lua
 src\Bridge.lua
 src\Tooltip.lua
+src\ButtonRow.lua
 src\UI.lua
 src\RaidPartyUI.lua
 src\MinimapButton.lua
+src\Probe.lua
+src\Enrich\Json.lua
+src\Enrich\Crc32.lua
+src\Enrich\Base64Url.lua
+src\Enrich\Deflate.lua
+src\Enrich\WallClock.lua
+src\Enrich\Codec.lua
+src\Enrich\Queue.lua
+src\Enrich\Context.lua
+src\Enrich\Encounter.lua
+src\Enrich\Kill.lua
+src\Enrich\Roster.lua
+src\Enrich\Loadout.lua
+src\Enrich\GuildScan.lua
+src\Enrich\Positions.lua
+src\Enrich\Pets.lua
+src\Enrich\Loot.lua
+src\Enrich\LootShare.lua
+src\Enrich\Capture.lua
+src\Enrich\Coexist.lua
+src\Enrich\Relay.lua
+src\Enrich\Drain.lua
+src\Enrich\SendWindow.lua
+src\Enrich\Persist.lua
+src\Enrich\EnrichUI.lua
+src\Enrich\Enrich.lua
 src\Core.lua
