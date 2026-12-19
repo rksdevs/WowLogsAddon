@@ -204,12 +204,13 @@ local function getFilteredRows()
 
   table.sort(out, function(a, b)
     if filters.view == "PERFORMANCE" then
-      local av = WowLogsDataStore.GetPercentile(a) or 0
-      local bv = WowLogsDataStore.GetPercentile(b) or 0
-      if av == bv then
+      -- Same order as the website board. Percentiles are per spec, so they cannot order a mixed export.
+      local ar = tonumber(WowLogsDataStore.GetCategoryRank(a)) or 999999
+      local br = tonumber(WowLogsDataStore.GetCategoryRank(b)) or 999999
+      if ar == br then
         return (WowLogsDataStore.GetAmount(a) or 0) > (WowLogsDataStore.GetAmount(b) or 0)
       end
-      return av > bv
+      return ar < br
     else
       local rk = WowLogsDataStore.GetRankings()
       if rk and rk.pointsV2 then
@@ -447,6 +448,7 @@ end
 
 local BASE_FRAME_HEIGHT = 560
 local TOP_ROW_Y = 56 -- top of the button row, below the frame top
+local HIDE_UNRANKED_Y = 78 -- top of the "Hide unranked tooltip" checkbox (modeText line) for a single-line row
 -- Elements under the button row and their y offset (below the frame top) when the row is a single line.
 local BELOW_ROW = {
   { "modeText", 82 }, { "searchBox", 108 }, { "leaderboardHeading", 134 }, { "perfSliceSummary", 158 }, { "tablePanel", 183 },
@@ -495,6 +497,11 @@ function layoutTopRow()
       el:ClearAllPoints()
       el:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -(BELOW_ROW[i][2] + result.extra))
     end
+  end
+  -- The 1.3.0 "Hide unranked tooltip" checkbox sits on the modeText line (right edge): move it with that line.
+  if frame.hideUnrankedCheck then
+    frame.hideUnrankedCheck:ClearAllPoints()
+    frame.hideUnrankedCheck:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -18, -(HIDE_UNRANKED_Y + result.extra))
   end
   frame:SetHeight(BASE_FRAME_HEIGHT + result.extra)
 end
@@ -678,6 +685,23 @@ local function ensureFrame()
   frame.modeText:SetText("Use the Native Uploader to refresh data.")
   frame.modeText:SetTextColor(THEME.muted[1], THEME.muted[2], THEME.muted[3], THEME.muted[4])
 
+  frame.hideUnrankedCheck = CreateFrame("CheckButton", "WowLogsHideUnrankedTooltipCheck", frame, "UICheckButtonTemplate")
+  frame.hideUnrankedCheck:SetSize(22, 22)
+  frame.hideUnrankedCheck:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -18, -HIDE_UNRANKED_Y)
+  local hideUnrankedLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  hideUnrankedLabel:SetPoint("RIGHT", frame.hideUnrankedCheck, "LEFT", -4, 0)
+  hideUnrankedLabel:SetText("Hide unranked tooltip")
+  hideUnrankedLabel:SetTextColor(THEME.muted[1], THEME.muted[2], THEME.muted[3], 1)
+  frame.hideUnrankedCheck:SetScript("OnClick", function(self)
+    local hidden = self:GetChecked() and true or false
+    WowLogsDataStore.SetHideUnrankedTooltip(hidden)
+    if hidden then
+      print("|cffff8800[WoW Logs]|r Unranked player tooltips hidden.")
+    else
+      print("|cffff8800[WoW Logs]|r Unranked player tooltips shown.")
+    end
+  end)
+
   local searchFocused = false
 
   frame.searchBox = CreateFrame("EditBox", "WowLogsRankSearchBox", frame)
@@ -841,6 +865,9 @@ end
 function WowLogsUI.Refresh()
   ensureFrame()
   frame.status:SetText(WowLogsBridge.GetStatusText())
+  if frame.hideUnrankedCheck then
+    frame.hideUnrankedCheck:SetChecked(WowLogsDataStore.GetHideUnrankedTooltip())
+  end
 
   initViewTabs()
   refreshRows()

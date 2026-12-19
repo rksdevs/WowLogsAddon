@@ -54,15 +54,15 @@ The Native Uploader can install new versions of this addon by itself. It only in
 
 To publish a release:
 
-1. Bump `## Version:` in `WowLogsAddon.toc` (e.g. `1.3.0`) and commit.
-2. Push a tag with the same number and a leading `v` (`v1.3.0`). The `Release` workflow (`.github/workflows/release.yml`) fails if the tag and the `.toc` version differ, builds the zip and creates the release.
+1. Bump `## Version:` in `WowLogsAddon.toc` (e.g. `1.4.0`) and commit.
+2. Push a tag with the same number and a leading `v` (`v1.4.0`). The `Release` workflow (`.github/workflows/release.yml`) fails if the tag and the `.toc` version differ, builds the zip and creates the release.
 
 If you build the zip by hand, use exactly this layout (one top-level folder, nothing else):
 
 ```
-WowLogsAddon-v1.3.0.zip
+WowLogsAddon-v1.4.0.zip
   WowLogsAddon/
-    WowLogsAddon.toc      (## Interface: 30300 and ## Version: 1.3.0)
+    WowLogsAddon.toc      (## Interface: 30300 and ## Version: 1.4.0)
     src/...
     libs/...              (if present)
 ```
