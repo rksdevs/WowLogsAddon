@@ -271,12 +271,11 @@ local function initViewTabs()
   end
 end
 
-local function paintHeader()
+local function paintHeader(cols)
   for _, fs in ipairs(headerCells) do
     fs:Hide()
   end
 
-  local cols = getColumns()
   for i, col in ipairs(cols) do
     local fs = headerCells[i]
     if not fs then
@@ -299,6 +298,35 @@ local function setCellText(cell, text, color, align)
   cell:SetTextColor(c[1], c[2], c[3], c[4])
 end
 
+-- Column key (getColumns) -> row text cell. The V2 percentile columns reuse the pct / amount / trend cells.
+local cellByColumn = {
+  rank = "rankCell", player = "playerCell", role = "roleCell", ladder = "ladderCell", diff = "diffCell",
+  amount = "amountCell", pct = "pctCell", trend = "trendCell", latestDate = "latestDateCell", points = "pointsCell",
+  spct = "pctCell", cpct = "amountCell", rpct = "trendCell",
+}
+local textCells = {
+  "rankCell", "playerCell", "roleCell", "ladderCell", "diffCell",
+  "amountCell", "pctCell", "trendCell", "latestDateCell", "pointsCell",
+}
+
+-- Places a row's cells from the same columns as the header, so a view switch leaves nothing behind.
+local function applyRowLayout(row, cols)
+  for _, name in ipairs(textCells) do
+    row[name]:Hide()
+  end
+  for _, col in ipairs(cols) do
+    local name = cellByColumn[col.key]
+    if name then
+      local cell = row[name]
+      cell:ClearAllPoints()
+      cell:SetPoint("LEFT", row, "LEFT", col.x, 0)
+      cell:SetWidth(col.w)
+      cell:SetJustifyH(col.align == "RIGHT" and "RIGHT" or "LEFT")
+      cell:Show()
+    end
+  end
+end
+
 local function refreshRows()
   local rk = WowLogsDataStore.GetRankings()
   local isPremium = rk and rk.isPremium
@@ -308,7 +336,8 @@ local function refreshRows()
   FauxScrollFrame_Update(frame.scroll, total, visibleRows, rowHeight)
   local offset = FauxScrollFrame_GetOffset(frame.scroll)
 
-  paintHeader()
+  local cols = getColumns()
+  paintHeader(cols)
 
   for i = 1, visibleRows do
     local row = rows[i]
@@ -328,16 +357,7 @@ local function refreshRows()
       setClassIcon(row.classIcon, WowLogsDataStore.GetPlayerClass(entry))
       setSpecIcon(row.specIcon, WowLogsDataStore.GetPlayerClass(entry), WowLogsDataStore.GetPlayerSpec(entry))
 
-      row.rankCell:Show()
-      row.playerCell:Show()
-      row.diffCell:Show()
-      row.pointsCell:Show()
-      row.roleCell:Hide()
-      row.ladderCell:Hide()
-      row.pctCell:Hide()
-      row.amountCell:Hide()
-      row.trendCell:Hide()
-      row.latestDateCell:Hide()
+      applyRowLayout(row, cols)
 
       local nameText = WowLogsDataStore.GetPlayerName(entry) or "-"
       if WowLogsDataStore.GetIsFollowed(entry) then
@@ -349,19 +369,6 @@ local function refreshRows()
 
       if filters.view == "PERFORMANCE" then
         setCellText(row.diffCell, formatDifficulty(WowLogsDataStore.GetDifficulty(entry)), THEME.muted, "LEFT")
-        row.playerCell:SetWidth(140)
-        row.diffCell:ClearAllPoints()
-        row.diffCell:SetPoint("LEFT", row, "LEFT", 345, 0)
-        row.diffCell:SetWidth(46)
-
-        row.roleCell:Show()
-        row.ladderCell:Show()
-        row.pctCell:Show()
-        row.amountCell:Show()
-        row.trendCell:Show()
-        row.latestDateCell:Show()
-        row.pointsCell:Hide()
-
         setCellText(row.roleCell, WowLogsDataStore.GetRole(entry) or "-", THEME.muted, "LEFT")
         setCellText(row.ladderCell, WowLogsDataStore.GetLadder(entry) or "-", THEME.muted, "LEFT")
         local perf = WowLogsDataStore.GetAmount(entry) or 0
@@ -393,40 +400,16 @@ local function refreshRows()
         end
       else
         if rk.pointsV2 then
-          row.playerCell:SetWidth(168)
-          row.diffCell:ClearAllPoints()
-          row.diffCell:SetPoint("LEFT", row, "LEFT", 258, 0)
-          row.diffCell:SetWidth(40)
-          row.pointsCell:ClearAllPoints()
-          row.pointsCell:SetPoint("LEFT", row, "LEFT", 302, 0)
-          row.pointsCell:SetWidth(72)
-          row.pctCell:Show()
-          row.amountCell:Show()
-          row.trendCell:Show()
-          row.pctCell:ClearAllPoints()
-          row.pctCell:SetPoint("LEFT", row, "LEFT", 378, 0)
-          row.pctCell:SetWidth(52)
-          row.amountCell:ClearAllPoints()
-          row.amountCell:SetPoint("LEFT", row, "LEFT", 434, 0)
-          row.amountCell:SetWidth(52)
-          row.trendCell:ClearAllPoints()
-          row.trendCell:SetPoint("LEFT", row, "LEFT", 490, 0)
-          row.trendCell:SetWidth(52)
           local sp = WowLogsDataStore.GetV2SpecPct(entry) or 0
           local cp = WowLogsDataStore.GetV2ClassPct(entry) or 0
           local rp = WowLogsDataStore.GetV2RolePct(entry) or 0
-          setCellText(row.diffCell,   WowLogsDataStore.GetRole(entry) or "-", THEME.muted, "LEFT")
+          setCellText(row.roleCell,   WowLogsDataStore.GetRole(entry) or "-", THEME.muted, "LEFT")
           -- Points score coloured by spec-% (same proxy the web uses when no raw perf-% is stored)
           setCellText(row.pointsCell, string.format("%.2f", WowLogsDataStore.GetPoints(entry) or 0), pctColorT(sp), "RIGHT")
           setCellText(row.pctCell,    string.format("%.1f%%", sp), pctColorT(sp), "RIGHT")
           setCellText(row.amountCell, string.format("%.1f%%", cp), pctColorT(cp), "RIGHT")
           setCellText(row.trendCell,  string.format("%.1f%%", rp), pctColorT(rp), "RIGHT")
         else
-          row.playerCell:SetWidth(300)
-          row.diffCell:ClearAllPoints()
-          row.diffCell:SetPoint("LEFT", row, "LEFT", 392, 0)
-          row.diffCell:SetWidth(90)
-
           setCellText(row.diffCell, formatDifficulty(WowLogsDataStore.GetDifficulty(entry)), THEME.muted, "LEFT")
           setCellText(row.pointsCell, string.format("%.2f", WowLogsDataStore.GetPoints(entry) or 0), THEME.accent, "RIGHT")
         end

@@ -49,7 +49,7 @@ console.log(bad ? `syntax scan: ${bad} problem(s) in ${files.length} files` : `s
 if (bad) process.exit(1);
 
 const { lua, lauxlib, lualib, to_luastring, to_jsstring } = require('fengari');
-for (const spec of ['spec_codec.lua', 'spec_capture.lua', 'spec_relay.lua', 'spec_drain.lua', 'spec_sendwindow.lua', 'spec_coexist.lua', 'spec_enrich.lua', 'spec_kill.lua', 'spec_loadout.lua', 'spec_guild.lua', 'spec_lanes.lua', 'spec_bosses.lua', 'spec_positions.lua', 'spec_pets.lua', 'spec_loot.lua', 'spec_lootshare.lua', 'spec_buttonrow.lua']) {
+for (const spec of ['spec_codec.lua', 'spec_capture.lua', 'spec_relay.lua', 'spec_drain.lua', 'spec_sendwindow.lua', 'spec_coexist.lua', 'spec_enrich.lua', 'spec_kill.lua', 'spec_loadout.lua', 'spec_guild.lua', 'spec_lanes.lua', 'spec_bosses.lua', 'spec_positions.lua', 'spec_pets.lua', 'spec_loot.lua', 'spec_lootshare.lua', 'spec_buttonrow.lua', 'spec_ui_layout.lua']) {
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
   if (lauxlib.luaL_dofile(L, to_luastring(`tests/enrich/${spec}`)) !== lua.LUA_OK) {
